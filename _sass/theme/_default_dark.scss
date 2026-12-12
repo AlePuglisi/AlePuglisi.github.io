@@ -18,13 +18,13 @@ $link-light                 : mix(#b3a6d9, $link, 25%);
 
 /* Color codes used for the site */
 $danger-color               : #ee5f5b;
-$info-color                 : #2f7f93;
+$info-color                 : #2b5666;
 $notice-color               : #7a8288;
 $success-color              : #62c462;
 $warning-color              : #f89406;
 
 /* Other basic settings for the template */
-$border-radius              : 4px;
+$border-radius              : 2px;
 $box-shadow                 : 0 1px 1px rgba(0, 0, 0, 0.125);
 $global-transition          : all 0.2s ease-in-out;
 $masthead-height            : 70px;
@@ -35,6 +35,9 @@ $sidebar-screen-min-width   : 1024px;
 
 /* Dark theme for the site */
 html[data-theme="dark"] {
+    --global-btn-hover-bg               : #2b5666;
+    --global-btn-active-bg              : #7babb3;
+    --global-btn-active-text            : #172230;
     --global-base-color                 : #{$background};
     --global-bg-color                   : #{$background};
     --global-footer-bg-color            : #{$background};
@@ -51,12 +54,4 @@ html[data-theme="dark"] {
     --global-text-color                 : #d6e6f5;
     --global-text-color-light           : #f3f3f3;
     --global-thead-color                : #{$background-lighter};
-    .pagination--pager,
-    .pagination li a {
-        &:hover {
-            background-color: #{$link} !important;
-            border-color: #{$link} !important;
-            color: #fff !important;
-        }
-    }
 }

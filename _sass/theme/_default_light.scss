@@ -17,7 +17,7 @@ $success-color              : #62c462;
 $warning-color              : #f89406;
 
 /* Other basic settings for the template */
-$border-radius              : 4px;
+$border-radius              : 2px;
 $box-shadow                 : 0 1px 1px rgba(0, 0, 0, 0.125);
 $global-transition          : all 0.2s ease-in-out;
 $masthead-height            : 70px;
@@ -28,6 +28,11 @@ $sidebar-screen-min-width   : 1024px;
 
 /* Default light theme for the site */
 :root {
+    --global-border-radius              : #{$border-radius};
+    --global-btn-hover-bg               : #0b3a5c;   /* hover of EVERY button (same as the old .btn hover) */
+    --global-btn-hover-text             : #ffffff;
+    --global-btn-active-bg              : #12619e;   /* selected / pressed / current page */
+    --global-btn-active-text            : #ffffff;
     --global-base-color                 : #{$gray};
     --global-bg-color                   : #a8c1d4;   /* soft sky blue */
     --global-footer-bg-color            : #d3e8f7;

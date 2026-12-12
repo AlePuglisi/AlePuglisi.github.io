@@ -6,7 +6,7 @@ C++ - Python - ROS2 - Gazebo - Stonefish <br>
 Modeled ROV Doc Ricketts + robotic arm (sketchfab) in ROS2 + Gazebo(2025). 
 Migrated Ricketts simulation to Stonefish simulator (2026).
 Modeled the MOLA AUV (blender) consistent with MBARI's vehicle specification.
-Integrated reconfigurable lights, proprioceptive (IMU, pressure) and exteroiceptive (DVL, camera, sonar) sensors.
+Integrated reconfigurable lights, proprioceptive (IMU, Pressure) and exteroiceptive (Camera, Sonar) sensors.
 Configured the simulation for ROS2 and implemented teleoperation. Modeled custom underwater worlds.
 Tested perception and state estimation algorithms."
 collection: portfolio

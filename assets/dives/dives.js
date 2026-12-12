@@ -10,7 +10,7 @@
   // scuba / robot filter the dives; photo only HIGHLIGHTS photogrammetry sites on top of the others
   const state = { scuba: true, robot: true, photo: true };
   const $ = sel => app.querySelector(sel);
-  let model = null, map = null, hoverPopup = null;
+  let model = null, map = null, hoverPopup = null, fallback = false;
 
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeUrl = u => (/^\s*(javascript|data|vbscript):/i.test(u) ? '#' : u);
@@ -28,10 +28,9 @@
 
   function popupHtml(s) {
     const v = visibleDives(s);
-    const approx = s.confidence && s.confidence !== 'exact'
-      ? '<div class="dv-approx">&asymp; approximate position</div>' : '';
     const rows = v.map(d => {
-      const icons = (d.type === 'robot' ? '<span title="Robot dive">&#129302;</span>' : '') +
+      const icons = (d.type === 'robot' ? '<span title="Robot dive">&#129302;</span>'
+                                        : '<span title="Scuba dive">&#129343;</span>') +
                     (d.photo ? '<span title="Photogrammetry">&#128247;</span>' : '');
       return '<tr><td>' + esc(C.fmtDate(d.date)) + '</td><td>' + esc(fmtDepth(d.depth)) + '</td><td>' +
              esc(fmtDur(d.duration)) + '</td><td>' + icons + '</td><td>' + links(d) + '</td></tr>';
@@ -40,7 +39,7 @@
     return '<div class="dv-popup"><h4>' + esc(s.site) + '</h4>' +
            '<div class="dv-sub">' + esc(s.country || '') + (s.country ? ' &middot; ' : '') +
            sum.dives + ' dive' + (sum.dives > 1 ? 's' : '') +
-           (sum.maxDepth != null ? ' &middot; max ' + sum.maxDepth + ' m' : '') + '</div>' + approx +
+           (sum.maxDepth != null ? ' &middot; max ' + sum.maxDepth + ' m' : '') + '</div>' +
            '<div class="dv-scroll"><table>' + rows + '</table></div></div>';
   }
 
@@ -77,10 +76,47 @@
   }
 
   function render(refit) {
+    if (fallback) { renderFallback(); renderStats(); return; }
     if (map && map.getSource('dives')) {
       map.getSource('dives').setData({ type: 'FeatureCollection', features: features() });
       if (refit) fit();
     }
+    renderStats();
+  }
+
+  // ---- no WebGL (hardware acceleration off, blocked GPU, some embedded browsers): show a list instead of the map
+  function webglOk() {
+    try {
+      const c = document.createElement('canvas');
+      return !!(window.WebGLRenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    } catch (e) { return false; }
+  }
+
+  function renderFallback() {
+    const rows = model.sites.map(s => ({ s, v: visibleDives(s) })).filter(x => x.v.length)
+      .sort((a, b) => b.v.length - a.v.length || a.s.site.localeCompare(b.s.site));
+    const body = rows.map(({ s, v }) => {
+      const sum = C.summarize(v);
+      const icons = (v.some(d => d.type !== 'robot') ? '&#129343;' : '') + (v.some(d => d.type === 'robot') ? '&#129302;' : '') +
+                    (v.some(d => d.photo) ? '&#128247;' : '');
+      const reps = v.filter(d => d.report).map(d => '<a href="' + esc(safeUrl(d.report)) + '">' + esc(C.fmtDate(d.date)) + ' &rarr;</a>').join('<br>');
+      return '<tr><td>' + esc(s.site) + '</td><td>' + esc(s.country || '') + '</td><td>' + sum.dives + '</td><td>' +
+             (sum.maxDepth != null ? sum.maxDepth + ' m' : '-') + '</td><td>' + icons + '</td><td>' + reps + '</td></tr>';
+    }).join('');
+    $('#dv-panel-map').innerHTML = '<div class="dv-list-wrap"><table class="dv-list"><thead><tr><th>Site</th><th>Country</th>' +
+      '<th>Dives</th><th>Max depth</th><th></th><th>Reports</th></tr></thead><tbody>' + body + '</tbody></table></div>';
+  }
+
+  function enableFallback(err) {
+    if (err) console.error('[dives] map could not start:', err);
+    fallback = true;
+    map = null;
+    const el = $('#dv-notice');
+    el.hidden = false;
+    el.textContent = 'The interactive map needs WebGL, which is disabled in this browser, so a list is shown instead. ' +
+      'To get the map: turn on hardware acceleration (Chrome/Edge: Settings > System > "Use graphics acceleration when available"; ' +
+      'Firefox: Settings > General > Performance), restart the browser and reload.';
+    renderFallback();
     renderStats();
   }
 
@@ -193,6 +229,7 @@
     const s = model.sites.find(x => x.key === key);
     if (!s || s.lat == null) return;
     showTab('map');
+    if (!map) return;
     map.flyTo({ center: [s.lon, s.lat], zoom: 12, pitch: 55, duration: 1600 });
   }
 
@@ -223,7 +260,8 @@
     warnMissing();
     renderCards();
     renderStats();
-    initMap();
+    if (!webglOk()) { enableFallback(); return; }
+    try { initMap(); } catch (e) { enableFallback(e); }
   }).catch(err => {
     console.error(err);
     const el = $('#dv-notice');

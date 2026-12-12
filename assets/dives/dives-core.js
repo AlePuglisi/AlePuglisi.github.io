@@ -1,7 +1,7 @@
 /* dives-core.js
  * Data layer for the Dives section: loads the three CSV files and joins them.
  *   logbook-scuba.csv : raw SSI export (overwrite it whenever you re-export)
- *   sites.csv         : site name -> lat/lon (you maintain it, see /dives/locate/)
+ *   sites.csv         : site name -> lat/lon (columns: site,lat,lon; you maintain it)
  *   extras.csv        : robot dives, photogrammetry flags, report links
  * Works in the browser (window.DivesCore) and in node (for tests).
  */
@@ -86,7 +86,7 @@
       if (!name) return;
       let lat = num(r.lat), lon = num(r.lon);
       if (!validCoord(lat, lon)) { lat = null; lon = null; }
-      siteTbl.set(normSite(name), { lat, lon, confidence: clean(r.confidence) || (lat == null ? '' : 'exact'), note: clean(r.note) });
+      siteTbl.set(normSite(name), { lat, lon });
     });
 
     const extraByNr = new Map();
@@ -132,11 +132,10 @@
       let s = sites.get(key);
       if (!s) {
         const t = siteTbl.get(key) || {};
-        s = { key, site: d.site, country: d.country, lat: t.lat == null ? null : t.lat, lon: t.lon == null ? null : t.lon,
-              confidence: t.confidence || '', note: t.note || '', dives: [] };
+        s = { key, site: d.site, country: d.country, lat: t.lat == null ? null : t.lat, lon: t.lon == null ? null : t.lon, dives: [] };
         sites.set(key, s);
       }
-      if (s.lat == null && d._lat != null) { s.lat = d._lat; s.lon = d._lon; s.confidence = 'exact'; }
+      if (s.lat == null && d._lat != null) { s.lat = d._lat; s.lon = d._lon; }
       if (!s.country && d.country) s.country = d.country;
       s.dives.push(d);
     });
@@ -174,15 +173,5 @@
     return buildModel(log, sites, extras);
   }
 
-  const csvCell = v => { v = v == null ? '' : String(v); return /[",\n;]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
-
-  /** Serialise sites back to sites.csv (used by the locator page). */
-  function sitesToCsv(sites) {
-    const rows = ['site,lat,lon,confidence,note'];
-    sites.forEach(s => rows.push([s.site, s.lat == null ? '' : s.lat.toFixed(5), s.lon == null ? '' : s.lon.toFixed(5),
-                                  s.confidence || '', s.note || ''].map(csvCell).join(',')));
-    return rows.join('\n') + '\n';
-  }
-
-  return { buildModel, summarize, load, fmtDate, normSite, sitesToCsv, parseDate, num };
+  return { buildModel, summarize, load, fmtDate, normSite, parseDate, num };
 }));

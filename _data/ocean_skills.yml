@@ -1,0 +1,33 @@
+# Content of the "Ocean skills" panel on /dives/.  EDIT everything here: these entries are PLACEHOLDERS.
+# Structure: a list of groups; each group has a title and items (name is required, the rest is optional).
+- title: "Recreational Diving Certifications"
+  items:
+    - name: "Niveau 2 Diver"         
+      org: "ANMP, Guides de la Mer"
+      date: "11/2025"
+    - name: "Dry Suit Diving"         
+      org: "SSI"
+      date: "09/2026"
+    - name: "Nitrox"         
+      org: "ANMP (Guides de la Mer)"
+      date: "03/2026"
+    - name: "Advanced Adventurer Diver"         
+      org: "SSI"
+      date: "09/2025"
+    - name: "Open Water Diver"         
+      org: "SSI"
+      date: "06/2025"
+
+# - title: "Scientific Diving Certifications"
+#   items:
+#     - name: ""         
+#       org: "CCMAR"
+#       date: "07/2027"
+
+
+# - title: "Ocean robotics & mapping"
+#   items:
+#     - name: "Underwater photogrammetry"
+#       detail: "3D reconstruction of wrecks and reefs, see the Photogrammetry tab"
+#     - name: "Robot dives for research"
+#       detail: "ROV / robot field deployments"

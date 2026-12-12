@@ -2,37 +2,37 @@
 layout: archive
 permalink: /dives/
 title: "Dive Logs"
-author_profile: false
+author_profile: true
 ---
 
 {% include base_path %}
 
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="{{ '/assets/dives/dives.css' | relative_url }}">
+
+{% include ocean-skills.html %}
+
 <p>
 Map and reports of recreational and training dives (from my SSI logbook), photogrammetric models done for fun, and the robot dives made for my research.<br/>
 Use the legend to filter, click a site for details and links to dive reports.
-
 </p>
-
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="{{ '/assets/dives/dives.css' | relative_url }}">
 
 <div id="dives-app"
      data-base="{{ '/assets/dives/data' | relative_url }}">
 
   <div class="dv-tabs" role="tablist">
-    <button type="button" role="tab" data-tab="map" aria-selected="true">&#127758; Map</button>
-    <button type="button" role="tab" data-tab="photo" aria-selected="false">&#128247; Photogrammetry</button>
+    <button type="button" class="btn btn--toggle" role="tab" data-tab="map" aria-selected="true">&#127758; Map</button>
+    <button type="button" class="btn btn--toggle" role="tab" data-tab="photo" aria-selected="false">&#128247; Photogrammetry</button>
   </div>
 
   <div class="dv-legend" id="dv-legend">
-    <button type="button" data-filter="scuba" aria-pressed="true"><span class="dv-dot" style="background:#1e88e5"></span><span class="dv-label">SCUBA</span></button>
-    <button type="button" data-filter="robot" aria-pressed="true"><span class="dv-dot" style="background:#e53935"></span><span class="dv-label">Robot</span></button>
-    <button type="button" data-filter="photo" aria-pressed="true"><span class="dv-dot" style="background:#228b22"></span><span class="dv-label">Photogrammetry</span></button>
+    <button type="button" class="btn btn--toggle" data-filter="scuba" aria-pressed="true"><span class="dv-dot scuba"></span><span class="dv-label">SCUBA</span></button>
+    <button type="button" class="btn btn--toggle" data-filter="robot" aria-pressed="true"><span class="dv-dot robot"></span><span class="dv-label">Robot</span></button>
+    <button type="button" class="btn btn--toggle" data-filter="photo" aria-pressed="true"><span class="dv-dot photo"></span><span class="dv-label">Photogrammetry</span></button>
   </div>
 
   <div class="dv-stats" id="dv-stats"></div>
   <div class="dv-notice" id="dv-notice" hidden></div>
-
 
   <div id="dv-panel-map"><div id="dv-map"></div></div>
   <div id="dv-panel-photo" hidden><div class="dv-cards" id="dv-cards"></div></div>

@@ -1,5 +1,5 @@
 ---
-title: "GULP3R: Gaussian Underwater spLatting with semantic Perception for 3D Reconstruction. Creating Labeled 3D Maps from Camera Images"
+title: "GULP3R: Gaussian Underwater spLatting with semantic Perception for 3D Reconstruction.<br/>Creating Labeled 3D Maps from Camera Images"
 excerpt: "<img align='left' src='/images/projects/ProjectGulp3r.png' width='450' style='margin-right: 15px; margin-bottom: 15px;'/>**MBARI-CoMPAS Lab Summer Internship - Completed** <br>
 3D Underwater Semantic Reconstruction Research Internship - 2026 <br>
 Python - SfM - Gaussian Splatting - SAM3 <br>

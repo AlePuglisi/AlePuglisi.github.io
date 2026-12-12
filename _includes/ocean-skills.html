@@ -1,0 +1,59 @@
+{% comment %}
+  "Ocean skills" button + right-hand slide-in panel. Content comes from _data/ocean_skills.yml.
+  Put the include right after the front matter of a page: the button then appears just under the page title.
+{% endcomment %}
+<div class="dv-skills-bar">
+  <button type="button" class="btn btn--toggle" id="skills-open" aria-controls="skills-panel" aria-expanded="false">&#127754; Ocean skills</button>
+</div>
+
+<div class="sp-backdrop" id="skills-backdrop"></div>
+<aside class="sp-panel" id="skills-panel" role="dialog" aria-modal="true" aria-labelledby="skills-title" aria-hidden="true">
+  <div class="sp-head">
+    <h2 id="skills-title">Ocean skills</h2>
+    <button type="button" class="sp-close" id="skills-close" aria-label="Close panel">&times;</button>
+  </div>
+  <div class="sp-body">
+    {% for group in site.data.ocean_skills %}
+      <h3>{{ group.title }}</h3>
+      <ul>
+        {% for it in group.items %}
+          <li>
+            <strong>{% if it.url %}<a href="{{ it.url }}">{{ it.name }}</a>{% else %}{{ it.name }}{% endif %}</strong>
+            {% if it.org or it.date %}<span class="sp-meta"> &middot; {{ it.org }}{% if it.org and it.date %}, {% endif %}{{ it.date }}</span>{% endif %}
+            {% if it.detail %}<br><span class="sp-meta">{{ it.detail }}</span>{% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% endfor %}
+  </div>
+</aside>
+
+<script>
+(function () {
+  var btn = document.getElementById('skills-open'),
+      panel = document.getElementById('skills-panel'),
+      back = document.getElementById('skills-backdrop'),
+      closeBtn = document.getElementById('skills-close'),
+      last = null;
+  // fixed elements must not live inside an animated/transformed parent: move them to <body>
+  document.body.appendChild(back);
+  document.body.appendChild(panel);
+  function open() {
+    last = document.activeElement;
+    panel.classList.add('is-open'); back.classList.add('is-open');
+    panel.setAttribute('aria-hidden', 'false'); btn.setAttribute('aria-expanded', 'true');
+    document.documentElement.classList.add('sp-lock');
+    closeBtn.focus();
+  }
+  function close() {
+    panel.classList.remove('is-open'); back.classList.remove('is-open');
+    panel.setAttribute('aria-hidden', 'true'); btn.setAttribute('aria-expanded', 'false');
+    document.documentElement.classList.remove('sp-lock');
+    if (last) last.focus();
+  }
+  btn.addEventListener('click', open);
+  closeBtn.addEventListener('click', close);
+  back.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && panel.classList.contains('is-open')) close(); });
+})();
+</script>
