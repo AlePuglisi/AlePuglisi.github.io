@@ -22,7 +22,7 @@
 
   function links(d) {
     const out = [];
-    if (d.report) out.push('<a href="' + esc(safeUrl(d.report)) + '">Report &rarr;</a>');
+    if (d.report) out.push('<a href="' + esc(safeUrl(d.report)) + '"Report - </a>');
     return out.join(' &middot; ');
   }
 

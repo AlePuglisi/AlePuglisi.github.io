@@ -1,0 +1,53 @@
+---
+title: "Cristo Redentore, Genova"
+layout: single
+author_profile: true
+published: true        # <- delete this line to publish; the page then lives at /dives/example-thistlegorm/
+# --- optional metadata, only for you / for the page header (the map does NOT read it) ---
+site: "Cristo Redentore"
+date: 2026-12-12
+dive_nr: 60
+---
+
+**Dive Site:** Cristo Redentore, Genova <br/>
+**Dive Date:** 07 Nov 2026 
+
+## Goals
+
+The dive was not planned as a photogrammetry survey, 
+therefore this reconstruction is made out of fortune equipment and no planning!
+
+My friend had a GoPro with him, and I decided to try to collect a video around the christ statue to see the results of an improvised photogrammetric survey. 
+
+## Setup
+
+
+
+**Camera:** GoPro Hero 10<br/>
+**Lights:** - <br/>
+
+**Software:** <br/>
+(Structure from Motion) COLMAP <br/>
+(Multi View Stereo) OpenMVS <br/>
+
+**N. Images:** 494 <br/>
+
+## Structure from Motion and Multi View Stereo
+
+Use the buttons to show the textured mesh, the point cloud, and the camera trajectory.
+
+{% include photogrammetry-viewer.html
+   obj="/assets/dives/models/genova_christ/scene_texture.obj"
+   mtl="/assets/dives/models/genova_christ/scene_texture.mtl"
+   ply="/assets/dives/models/genova_christ/points3D.ply"
+   traj="/assets/dives/models/genova_christ/trajectory.txt"
+   point_size="1.2" traj_color="#A30000" 
+%}
+
+## Results
+
+Observations, lessons learned.
+
+
+<a href="{{'/dives/' | relative_url}}" class="btn btn--inverse">Back to the Dive Map</a>
+

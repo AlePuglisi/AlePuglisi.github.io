@@ -1,25 +1,44 @@
 {% comment %}
-  3D viewer for photogrammetry results: textured OBJ mesh and/or PLY point cloud in ONE scene, with toggles.
-  Parameters (all optional, but give at least obj or ply):
-    obj, mtl      path of the .obj and its .mtl (the texture .jpg/.png must sit next to the .mtl)
-    ply           path of the point cloud (.ply, binary recommended)
-    rotate_x      degrees around X to stand the model up (default -90 for Z-up exports; use 0 if it is already upright)
-    point_size    point size in model units (default: automatic)
-    unlit         "true" (default) shows the texture as-is, without 3D lighting, like most photogrammetry viewers
-    height        CSS height (default 520px)
-  Several viewers on the same page are fine.
+  3D viewer for photogrammetry results (three.js): textured mesh + point cloud + camera trajectory, each with an on/off button.
+
+  Give any combination of:
+    glb                 textured mesh as .glb   (recommended)            e.g. glb="/assets/dives/models/site/model.glb"
+    obj, mtl            textured mesh as .obj + .mtl (texture image must sit next to the .mtl)
+    ply                 point cloud (.ply, binary recommended)
+    traj                ORDERED trajectory (SLAM, video): camera line + frustums + start/end markers. TUM file made with scripts/colmap_frames_to_tum.py
+    frames              UNORDERED camera poses (SfM from a photo set): frustums only, NO line between cameras, no start/end.
+                        Same TUM file format. traj and frames can both be given (two buttons: Trajectory and Cameras).
+
+  Look and orientation (all optional):
+    orient              "auto" (default when traj or frames is given): the scene is rotated so the cameras' "up" points up
+                        "none" (default without traj): keep the file orientation
+    rotate_x/_y/_z      extra rotation in degrees, applied after "orient" (default 0)
+    view                initial camera: "oblique" (default), "top" or "front"
+    height              height of the 3D area (default 520px)
+    show                layers shown at start, e.g. show="mesh,traj,frames,cloud" (default: mesh + traj + frames, or the cloud if there is no mesh)
+    unlit               "true" (default): texture shown as-is, without 3D lighting
+
+  Point cloud:   point_size   point size in SCREEN PIXELS (default 1.5)
+  Cameras:       frames_color (default #4fc3f7); frustums, frustum_scale, traj_camera, traj_flip, traj_occluded also apply to frames.
+                 frustums="all" draws every camera (default: about 60 for traj, 200 for frames).
+  Trajectory:    traj_color (default #ffd400), traj_style "both" | "line" | "frustum" (default both), frustums (about how many, default 60),
+                 frustum_scale (fraction of the scene size, default 0.03), traj_camera "colmap" (default, camera looks along +Z) or "opengl" (-Z),
+                 traj_flip "true" = flip Y and Z of the trajectory (as the SurfSLAM page does when the model export is flipped),
+                 traj_occluded "true" = hide trajectory parts behind the mesh (default: always visible)
+  Helper:        debug="true" adds buttons that rotate the scene by 90 degrees and print the values to paste into the include.
+  Several viewers on one page are fine.
 {% endcomment %}
 {% unless pgv_loaded %}
 {% assign pgv_loaded = true %}
 <style>
-  .pgv { position: relative; width: 100%; border-radius: var(--global-border-radius, 2px); overflow: hidden; background: #0b2a3f; }
+  .pgv { margin: 1em 0 1.5em; }
+  .pgv-toolbar { display: flex; flex-wrap: wrap; gap: .4em; align-items: center; margin-bottom: .5em; }
+  .pgv-toolbar .btn { margin-bottom: 0; }
+  .pgv-debug { font-family: monospace; font-size: .8em; color: var(--global-text-color, inherit); margin-left: .5em; }
+  .pgv-stage { position: relative; width: 100%; border-radius: var(--global-border-radius, 2px); overflow: hidden; background: #0b2a3f; }
   .pgv-canvas { position: absolute; inset: 0; }
-  .pgv-bar { position: absolute; z-index: 2; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: .4em .9em; align-items: center;
-             font-size: .85em; color: #d6e6f5; pointer-events: none; }
-  .pgv-bar label, .pgv-bar button { pointer-events: auto; cursor: pointer; background: rgba(11,42,63,.75); color: #d6e6f5; border: 1px solid #3a5260;
-             border-radius: var(--global-border-radius, 2px); padding: .2em .6em; font: inherit; }
-  .pgv-bar button:hover { background: #333; color: #fff; }
-  .pgv-msg { text-shadow: 0 0 4px #000; }
+  .pgv-canvas canvas { display: block; }
+  .pgv-msg { position: absolute; z-index: 2; top: 8px; left: 12px; right: 12px; font-size: .85em; color: #d6e6f5; text-shadow: 0 0 4px #000; pointer-events: none; }
 </style>
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
@@ -30,120 +49,284 @@
   import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
   import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
   import { PLYLoader } from 'three/addons/loaders/PLYLoader.js';
+  import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+  import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
   const dirOf = u => u.slice(0, u.lastIndexOf('/') + 1);
   const fileOf = u => u.slice(u.lastIndexOf('/') + 1);
+  const num = (v, d) => (v === undefined || v === '' || isNaN(parseFloat(v)) ? d : parseFloat(v));
+  const rad = THREE.MathUtils.degToRad;
+
+  // TUM lines "t tx ty tz qx qy qz qw" (camera-to-world) -> Matrix4[]
+  function parseTUM(text, flip) {
+    const F = new THREE.Matrix4().makeScale(1, -1, -1), out = [];
+    text.split('\n').forEach(line => {
+      line = line.trim();
+      if (!line || line[0] === '#') return;
+      const p = line.split(/\s+/).map(Number);
+      if (p.length < 8 || p.slice(1, 8).some(isNaN)) return;
+      const m = new THREE.Matrix4().compose(new THREE.Vector3(p[1], p[2], p[3]),
+                  new THREE.Quaternion(p[4], p[5], p[6], p[7]).normalize(), new THREE.Vector3(1, 1, 1));
+      out.push(flip ? new THREE.Matrix4().copy(F).multiply(m).multiply(F) : m);
+    });
+    return out;
+  }
+
+  const pct = (arr, p) => { const a = Float64Array.from(arr).sort(); return a[Math.min(a.length - 1, Math.max(0, Math.floor(p * (a.length - 1))))]; };
 
   function init(root) {
-    const ds = root.dataset, host = root.querySelector('.pgv-canvas'), msg = root.querySelector('.pgv-msg');
-    const unlit = ds.unlit !== 'false';
+    const ds = root.dataset;
+    const stage = root.querySelector('.pgv-stage'), host = root.querySelector('.pgv-canvas'), msg = root.querySelector('.pgv-msg');
+    const say = t => { msg.textContent = t; msg.style.display = t ? '' : 'none'; };
+
+    let renderer;
+    try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
+    catch (e) { say('This 3D viewer needs WebGL, which is disabled in this browser (check hardware acceleration).'); console.error(e); return; }
+    const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+    renderer.setPixelRatio(pixelRatio);
+    host.appendChild(renderer.domElement);
+
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x0b2a3f);
     const camera = new THREE.PerspectiveCamera(50, 1, 0.01, 1000);
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-    host.appendChild(renderer.domElement);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
+    controls.screenSpacePanning = true;
     scene.add(new THREE.AmbientLight(0xffffff, 1.2));
     const sun = new THREE.DirectionalLight(0xffffff, 1.5); sun.position.set(1, 2, 1); scene.add(sun);
 
-    // mesh and cloud share ONE group => they keep their relative alignment
+    // mesh, cloud and trajectory live in ONE group: same frame, same rotation, same centring
     const group = new THREE.Group();
-    group.rotation.x = THREE.MathUtils.degToRad(parseFloat(ds.rotateX || '-90'));
     scene.add(group);
+    const unlit = ds.unlit !== 'false';
+    const hasMesh = !!(ds.glb || ds.obj), hasCloud = !!ds.ply, hasTraj = !!ds.traj, hasFrames = !!ds.frames;
+    const vis = { mesh: hasMesh, cloud: !hasMesh && hasCloud, traj: hasTraj, frames: hasFrames };
+    if (ds.show) { const s = ds.show.split(',').map(x => x.trim()); Object.keys(vis).forEach(k => { vis[k] = s.includes(k); }); }
     const layers = {};
-    let pending = 0, diag = 1;
+    const sets = {};                                   // pose sets: sets.traj (ordered) and sets.frames (unordered)
+    const allPoses = () => [].concat(...Object.values(sets).map(x => x.poses));
+    let diag = 1, dir = new THREE.Vector3(0, 0.6, 1), pending = 0;
+    const failed = [];
 
-    const want = name => { const c = root.querySelector('[data-layer="' + name + '"]'); return c ? c.checked : true; };
-    const fail = e => { msg.textContent = 'Could not load the 3D data (check the file paths).'; console.error(e); };
-
-    function resetView() {
-      controls.target.set(0, 0, 0);
-      camera.position.set(0, diag * 0.35, diag * 0.9);
-      controls.update();
+    // ---- orientation: optional automatic "up" from the cameras + manual extra rotation
+    const orient = ds.orient || (hasTraj || hasFrames ? 'auto' : 'none');
+    const rot = { x: num(ds.rotateX, 0), y: num(ds.rotateY, 0), z: num(ds.rotateZ, 0) };
+    const camUpSign = ds.trajCamera === 'opengl' ? 1 : -1;     // COLMAP cameras have y pointing DOWN
+    function baseQuaternion() {
+      const poses = allPoses();
+      if (orient !== 'auto' || !poses.length) return new THREE.Quaternion();
+      const up = new THREE.Vector3(), t = new THREE.Vector3();
+      poses.forEach(m => up.add(t.set(0, camUpSign, 0).transformDirection(m)));
+      if (up.lengthSq() < 1e-12) return new THREE.Quaternion();
+      return new THREE.Quaternion().setFromUnitVectors(up.normalize(), new THREE.Vector3(0, 1, 0));
     }
-    function finish() {
-      if (--pending > 0) return;
+    function applyRotation() {
+      const user = new THREE.Quaternion().setFromEuler(new THREE.Euler(rad(rot.x), rad(rot.y), rad(rot.z), 'XYZ'));
+      group.quaternion.copy(user).multiply(baseQuaternion());
+    }
+
+    // ---- build the trajectory (needs the scene size for frustum scale)
+    function disposeGroup(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    function buildPoseGroup(name) {
+      const set = sets[name], poses = set.poses, ordered = name === 'traj';
+      const color = new THREE.Color(ordered ? (ds.trajColor || '#ffd400') : (ds.framesColor || '#4fc3f7'));
+      const style = ordered ? (ds.trajStyle || 'both') : 'frustum';      // unordered cameras are never linked by a line
+      const onTop = ds.trajOccluded !== 'true';
+      const g = new THREE.Group();
+      const lineMat = () => new THREE.LineBasicMaterial({ color, depthTest: !onTop, transparent: onTop });
+      if (style !== 'frustum') {
+        const pts = poses.map(m => new THREE.Vector3().setFromMatrixPosition(m));
+        const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat());
+        l.renderOrder = 10; g.add(l);
+      }
+      if (style !== 'line') {
+        const s = num(ds.frustumScale, 0.03) * diag, w = s * 0.5, h = s * 0.375, d = s * 0.7 * (ds.trajCamera === 'opengl' ? -1 : 1);
+        const want = ds.frustums === 'all' ? poses.length : num(ds.frustums, ordered ? 60 : 200);
+        const stride = Math.max(1, Math.round(poses.length / want));
+        const corner = [[-w, -h, d], [w, -h, d], [w, h, d], [-w, h, d]];
+        const v = [], apex = new THREE.Vector3(), c = [0, 1, 2, 3].map(() => new THREE.Vector3());
+        for (let i = 0; i < poses.length; i += stride) {
+          apex.setFromMatrixPosition(poses[i]);
+          corner.forEach((k, j) => c[j].set(k[0], k[1], k[2]).applyMatrix4(poses[i]));
+          for (let j = 0; j < 4; j++) { const n = c[(j + 1) % 4]; v.push(apex.x, apex.y, apex.z, c[j].x, c[j].y, c[j].z, c[j].x, c[j].y, c[j].z, n.x, n.y, n.z); }
+        }
+        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
+        const f = new THREE.LineSegments(geo, lineMat()); f.renderOrder = 10; g.add(f);
+      }
+      if (ordered) {                                  // start (green) and end (red) markers only make sense for an ordered sequence
+        const r = diag * 0.008;
+        [[0, 0x2ecc71], [poses.length - 1, 0xe74c3c]].forEach(([i, col]) => {
+          const sph = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 8), new THREE.MeshBasicMaterial({ color: col, depthTest: !onTop, transparent: onTop }));
+          sph.position.setFromMatrixPosition(poses[i]); sph.renderOrder = 11; g.add(sph);
+        });
+      }
+      g.visible = !!vis[name];
+      return g;
+    }
+
+    // ---- robust fit: ignores stray points far from the scene (1%..99% of the samples on every axis)
+    function fit() {
+      Object.keys(sets).forEach(k => { if (layers[k]) { group.remove(layers[k]); disposeGroup(layers[k]); layers[k] = null; } });
+      applyRotation();
       group.position.set(0, 0, 0);
       group.updateMatrixWorld(true);
-      const box = new THREE.Box3().setFromObject(group);
-      if (box.isEmpty()) return;
-      group.position.sub(box.getCenter(new THREE.Vector3()));
-      diag = box.getSize(new THREE.Vector3()).length();
-      camera.near = diag / 1000; camera.far = diag * 100; camera.updateProjectionMatrix();
+      const xs = [], ys = [], zs = [], v = new THREE.Vector3();
+      const sample = (o, cap) => {
+        const p = o.geometry && o.geometry.attributes.position; if (!p) return;
+        const step = Math.max(1, Math.floor(p.count / cap));
+        for (let i = 0; i < p.count; i += step) { v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld); xs.push(v.x); ys.push(v.y); zs.push(v.z); }
+      };
+      ['mesh', 'cloud'].forEach(k => { if (layers[k]) layers[k].traverse(o => { if (o.isMesh || o.isPoints) sample(o, 40000); }); });
+      allPoses().forEach(m => { v.setFromMatrixPosition(m).applyMatrix4(group.matrixWorld); xs.push(v.x); ys.push(v.y); zs.push(v.z); });
+      if (!xs.length) return;
+      const cut = xs.length < 200 ? 0 : 0.01;      // tiny meshes: use the exact bounding box
+      const lo = [xs, ys, zs].map(a => pct(a, cut)), hi = [xs, ys, zs].map(a => pct(a, 1 - cut));
+      const center = new THREE.Vector3((lo[0] + hi[0]) / 2, (lo[1] + hi[1]) / 2, (lo[2] + hi[2]) / 2);
+      diag = Math.hypot(hi[0] - lo[0], hi[1] - lo[1], hi[2] - lo[2]) || 1;
+      group.position.copy(center).negate();
+      camera.near = diag / 500; camera.far = diag * 100; camera.updateProjectionMatrix();
+      controls.minDistance = diag * 0.02; controls.maxDistance = diag * 10;
+      Object.keys(sets).forEach(k => { layers[k] = buildPoseGroup(k); group.add(layers[k]); });
       resetView();
-      msg.textContent = '';
+    }
+    function resetView() {
+      const view = ds.view || 'oblique';
+      dir.set(...(view === 'top' ? [0, 1, 0.02] : view === 'front' ? [0, 0, 1] : [0, 0.6, 1])).normalize();
+      camera.up.set(0, 1, 0);
+      camera.position.copy(dir).multiplyScalar(diag * 1.0);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    }
+    function settle(name, err) {
+      if (err) { failed.push(name); console.error(name, err); }
+      if (--pending > 0) return;
+      fit();
+      say(failed.length ? 'Could not load: ' + failed.join(', ') + ' (check the file paths).' : '');
     }
 
-    if (ds.obj) {
-      pending++;
-      const onObj = obj => {
-        obj.traverse(o => {
-          if (!o.isMesh) return;
-          const list = Array.isArray(o.material) ? o.material : [o.material];
-          const out = list.map(m => {
-            if (m.map) m.map.colorSpace = THREE.SRGBColorSpace;
-            if (unlit) return new THREE.MeshBasicMaterial({ map: m.map || null, color: m.map ? 0xffffff : (m.color || 0xcccccc), side: THREE.DoubleSide });
-            m.side = THREE.DoubleSide; return m;
-          });
-          o.material = Array.isArray(o.material) ? out : out[0];
+    // ---- mesh (glb or obj+mtl)
+    function onMesh(obj) {
+      const maxAniso = renderer.capabilities && renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1;
+      obj.traverse(o => {
+        if (!o.isMesh) return;
+        const list = Array.isArray(o.material) ? o.material : [o.material];
+        const out = list.map(m => {
+          if (m.map) { m.map.colorSpace = THREE.SRGBColorSpace; m.map.anisotropy = Math.min(8, maxAniso); }
+          if (unlit) return new THREE.MeshBasicMaterial({ map: m.map || null, color: m.map ? 0xffffff : (m.color || 0xcccccc),
+                                                          vertexColors: !!m.vertexColors, side: THREE.DoubleSide });
+          m.side = THREE.DoubleSide; return m;
         });
-        obj.visible = want('mesh');
-        layers.mesh = obj; group.add(obj); finish();
-      };
+        o.material = Array.isArray(o.material) ? out : out[0];
+      });
+      obj.visible = vis.mesh; layers.mesh = obj; group.add(obj);
+    }
+    if (ds.glb) {
+      pending++;
+      const draco = new DRACOLoader(); draco.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
+      const gl = new GLTFLoader(); gl.setDRACOLoader(draco);
+      gl.load(ds.glb, g => { onMesh(g.scene); settle('mesh'); }, undefined, e => settle('mesh', e));
+    } else if (ds.obj) {
+      pending++;
       const loadObj = mats => {
-        const l = new OBJLoader();
-        if (mats) l.setMaterials(mats);
-        l.setPath(dirOf(ds.obj)).load(fileOf(ds.obj), onObj, undefined, e => { pending--; fail(e); });
+        const l = new OBJLoader(); if (mats) l.setMaterials(mats);
+        l.setPath(dirOf(ds.obj)).load(fileOf(ds.obj), o => { onMesh(o); settle('mesh'); }, undefined, e => settle('mesh', e));
       };
-      if (ds.mtl) new MTLLoader().setPath(dirOf(ds.mtl)).load(fileOf(ds.mtl), m => { m.preload(); loadObj(m); }, undefined, e => { pending--; fail(e); });
+      if (ds.mtl) new MTLLoader().setPath(dirOf(ds.mtl)).load(fileOf(ds.mtl), m => { m.preload(); loadObj(m); }, undefined, e => settle('mesh', e));
       else loadObj(null);
     }
 
+    // ---- point cloud
     if (ds.ply) {
       pending++;
       new PLYLoader().load(ds.ply, g => {
-        g.computeBoundingBox();
-        const d = g.boundingBox.getSize(new THREE.Vector3()).length();
         const hasColor = g.hasAttribute('color');
-        const mat = new THREE.PointsMaterial({ size: ds.pointSize ? parseFloat(ds.pointSize) : d / 700, sizeAttenuation: true,
+        const mat = new THREE.PointsMaterial({ size: num(ds.pointSize, 1.5) * pixelRatio, sizeAttenuation: false,
                                                vertexColors: hasColor, color: hasColor ? 0xffffff : 0x99ddff });
-        const pts = new THREE.Points(g, mat);
-        pts.visible = want('cloud');
-        layers.cloud = pts; group.add(pts); finish();
-      }, undefined, e => { pending--; fail(e); });
+        const pts = new THREE.Points(g, mat); pts.visible = vis.cloud; layers.cloud = pts; group.add(pts); settle('point cloud');
+      }, undefined, e => settle('point cloud', e));
     }
 
-    root.querySelectorAll('[data-layer]').forEach(c => c.addEventListener('change', () => {
-      const l = layers[c.dataset.layer]; if (l) l.visible = c.checked;
-    }));
+    // ---- poses: traj = ordered sequence, frames = unordered cameras (same TUM file format)
+    [['traj', 'trajectory'], ['frames', 'camera poses']].forEach(([key, label]) => {
+      if (!ds[key]) return;
+      pending++;
+      fetch(ds[key]).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+        .then(t => { const p = parseTUM(t, ds.trajFlip === 'true'); if (!p.length) throw new Error('no poses found'); sets[key] = { poses: p }; settle(label); })
+        .catch(e => settle(label, e));
+    });
+    if (!pending) say('Nothing to show: give glb, obj, ply, traj or frames to the include.');
+
+    // ---- buttons
+    root.querySelectorAll('[data-layer]').forEach(b => {
+      const k = b.dataset.layer;
+      b.setAttribute('aria-pressed', String(!!vis[k]));
+      b.addEventListener('click', () => {
+        vis[k] = !vis[k]; b.setAttribute('aria-pressed', String(vis[k]));
+        if (layers[k]) layers[k].visible = vis[k];
+      });
+    });
     const reset = root.querySelector('[data-reset]'); if (reset) reset.addEventListener('click', resetView);
 
+    // ---- debug helper: rotate in 90 degree steps and print the include parameters
+    if (ds.debug === 'true') {
+      const bar = root.querySelector('.pgv-toolbar'), out = document.createElement('code'); out.className = 'pgv-debug';
+      const show = () => { out.textContent = 'orient="' + orient + '" rotate_x="' + rot.x + '" rotate_y="' + rot.y + '" rotate_z="' + rot.z + '"'; };
+      ['x', 'y', 'z'].forEach(ax => {
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn btn--toggle'; b.textContent = ax.toUpperCase() + ' +90\u00b0';
+        b.addEventListener('click', () => { rot[ax] = (rot[ax] + 90) % 360; show(); fit(); });
+        bar.appendChild(b);
+      });
+      bar.appendChild(out); show();
+    }
+
+    // ---- size + render loop (paused while the viewer is off-screen)
+    let onScreen = true;
+    if (window.IntersectionObserver) new IntersectionObserver(e => { onScreen = e[0].isIntersecting; }).observe(stage);
     new ResizeObserver(() => {
-      const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return;
+      const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
       renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
-    }).observe(host);
-    (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); })();
+    }).observe(stage);
+    (function loop() { requestAnimationFrame(loop); if (!onScreen) return; controls.update(); renderer.render(scene, camera); })();
   }
 
   document.querySelectorAll('.pgv').forEach(init);
 </script>
 {% endunless %}
 
-<div class="pgv" style="height: {{ include.height | default: '520px' }}"
+<div class="pgv"
+     {% if include.glb %}data-glb="{{ include.glb | relative_url }}"{% endif %}
      {% if include.obj %}data-obj="{{ include.obj | relative_url }}"{% endif %}
      {% if include.mtl %}data-mtl="{{ include.mtl | relative_url }}"{% endif %}
      {% if include.ply %}data-ply="{{ include.ply | relative_url }}"{% endif %}
-     data-rotate-x="{{ include.rotate_x | default: '-90' }}"
+     {% if include.traj %}data-traj="{{ include.traj | relative_url }}"{% endif %}
+     {% if include.frames %}data-frames="{{ include.frames | relative_url }}"{% endif %}
+     {% if include.frames_color %}data-frames-color="{{ include.frames_color }}"{% endif %}
+     {% if include.orient %}data-orient="{{ include.orient }}"{% endif %}
+     {% if include.rotate_x %}data-rotate-x="{{ include.rotate_x }}"{% endif %}
+     {% if include.rotate_y %}data-rotate-y="{{ include.rotate_y }}"{% endif %}
+     {% if include.rotate_z %}data-rotate-z="{{ include.rotate_z }}"{% endif %}
+     {% if include.view %}data-view="{{ include.view }}"{% endif %}
+     {% if include.show %}data-show="{{ include.show }}"{% endif %}
      {% if include.point_size %}data-point-size="{{ include.point_size }}"{% endif %}
+     {% if include.traj_color %}data-traj-color="{{ include.traj_color }}"{% endif %}
+     {% if include.traj_style %}data-traj-style="{{ include.traj_style }}"{% endif %}
+     {% if include.traj_camera %}data-traj-camera="{{ include.traj_camera }}"{% endif %}
+     {% if include.traj_flip %}data-traj-flip="{{ include.traj_flip }}"{% endif %}
+     {% if include.traj_occluded %}data-traj-occluded="{{ include.traj_occluded }}"{% endif %}
+     {% if include.frustums %}data-frustums="{{ include.frustums }}"{% endif %}
+     {% if include.frustum_scale %}data-frustum-scale="{{ include.frustum_scale }}"{% endif %}
+     {% if include.debug %}data-debug="{{ include.debug }}"{% endif %}
      data-unlit="{{ include.unlit | default: 'true' }}">
-  <div class="pgv-canvas"></div>
-  <div class="pgv-bar">
-    {% if include.obj %}<label><input type="checkbox" data-layer="mesh" checked> Textured mesh</label>{% endif %}
-    {% if include.ply %}<label><input type="checkbox" data-layer="cloud"{% unless include.obj %} checked{% endunless %}> Point cloud</label>{% endif %}
-    <button type="button" data-reset>Reset view</button>
-    <span class="pgv-msg">Loading 3D data...</span>
+  <div class="pgv-toolbar">
+    <button type="button" class="btn btn--toggle" data-reset>Reset view</button>
+    {% if include.glb or include.obj %}<button type="button" class="btn btn--toggle" data-layer="mesh" aria-pressed="true">Textured mesh</button>{% endif %}
+    {% if include.ply %}<button type="button" class="btn btn--toggle" data-layer="cloud" aria-pressed="false">Point cloud</button>{% endif %}
+    {% if include.traj %}<button type="button" class="btn btn--toggle" data-layer="traj" aria-pressed="true">Trajectory</button>{% endif %}
+    {% if include.frames %}<button type="button" class="btn btn--toggle" data-layer="frames" aria-pressed="true">Cameras</button>{% endif %}
+  </div>
+  <div class="pgv-stage" style="height: {{ include.height | default: '520px' }}">
+    <div class="pgv-canvas"></div>
+    <div class="pgv-msg">Loading 3D data...</div>
   </div>
 </div>
