@@ -1,0 +1,14 @@
+{% comment %}
+  Textured 3D mesh viewer (GLB / glTF) based on Google's <model-viewer>.
+  Usage: see _pages/dive-report-example.md (tag "include" + file name + src="...").
+  Optional: poster="/images/dives/poster.jpg"  height="550px"  alt="..."
+{% endcomment %}
+<script type="module" src="https://ajax.googleapis.com/ajax/libs/model-viewer/3.5.0/model-viewer.min.js"></script>
+<model-viewer
+  src="{{ include.src | relative_url }}"
+  {% if include.poster %}poster="{{ include.poster | relative_url }}"{% endif %}
+  alt="{{ include.alt | default: '3D model' }}"
+  camera-controls touch-action="pan-y" auto-rotate auto-rotate-delay="3000"
+  shadow-intensity="0" exposure="1.1" loading="lazy"
+  style="width:100%; height:{{ include.height | default: '500px' }}; background:#0b2a3f; border-radius:8px;">
+</model-viewer>

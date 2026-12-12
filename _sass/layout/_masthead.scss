@@ -79,7 +79,8 @@
       margin-left: 0;
     }
 
-    .visible-links li:nth-child(7) {
+    // Change nth-child here to move another one right
+    .visible-links li:nth-child(8) {
       margin-left: auto;
       padding-right: 500px; // Fixed right padding
     }
