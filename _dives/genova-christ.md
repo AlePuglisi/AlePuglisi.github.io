@@ -37,8 +37,7 @@ My friend had a GoPro with him, and I decided to try to collect a video around t
 Use the buttons to show the textured mesh, the point cloud, and the camera trajectory.
 
 {% include photogrammetry-viewer.html
-   obj="/assets/dives/models/genova_christ/scene_texture.obj"
-   mtl="/assets/dives/models/genova_christ/scene_texture.mtl"
+   glb="/assets/dives/models/genova_christ/scene_texture.glb"
    ply="/assets/dives/models/genova_christ/points3D.ply"
    traj="/assets/dives/models/genova_christ/trajectory.txt"
    point_size="1.2" traj_color="#A30000" 
