@@ -1,13 +1,7 @@
-source 'https://rubygems.org'
+source "https://rubygems.org"
 
-group :jekyll_plugins do
-  gem 'jekyll'
-  gem 'jekyll-feed'
-  gem 'jekyll-sitemap'
-  gem 'jekyll-redirect-from'
-  gem 'jemoji'
-  gem 'webrick', '~> 1.8'
-end
+# Same Jekyll version and plugins that GitHub Pages runs on its servers
+gem "github-pages", group: :jekyll_plugins
 
-gem 'github-pages'
-gem 'connection_pool', '2.5.0'
+gem "webrick", "~> 1.8"          # needed by `jekyll serve` on Ruby 3+
+gem "connection_pool", "2.5.0"   # pin kept from the previous setup
