@@ -1,4 +1,4 @@
-/* ocean-skills.js - right-hand slide-in panel (loaded by _includes/ocean-skills.html) */
+/* ocean-skills.js - right-hand slide-in panel (loaded by _includes/components/ocean-skills.html) */
 (function () {
   var btn = document.getElementById('skills-open'),
       panel = document.getElementById('skills-panel'),

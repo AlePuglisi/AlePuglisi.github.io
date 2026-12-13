@@ -32,7 +32,7 @@ Reason of the Dive
 
 Use the buttons to show the textured mesh, the point cloud, and the camera trajectory.
 
-{% include photogrammetry-viewer.html
+{% include components/photogrammetry-viewer.html
    glb="/assets/dives/models/thau_wreck/scene_texture.glb"
    ply="/assets/dives/models/thau_wreck/points3D.ply"
    traj="/assets/dives/models/thau_wreck/trajectory.txt"

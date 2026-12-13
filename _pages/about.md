@@ -2,7 +2,7 @@
 permalink: /
 author_profile: true
 title: ""
-home_banner: banner.jpg
+home_banner: site/banner.jpg
 redirect_from: 
   - /about/
   - /about.html
@@ -71,4 +71,4 @@ don't hesitate to contact me.
 News
 ------
 
-{% include news.html %}
+{% include components/news.html %}
