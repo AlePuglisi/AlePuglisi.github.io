@@ -3,14 +3,8 @@
 # Changing the order here will adjust the order and you can also add additional
 # links. Removing a link prevents it from showing in the header, but does not
 # prevent it from being included in the site.
-#
-# NOTE that only one of the CV options should be selected, the first is for the
-#      Markdown formatted page while the second is generated using JSON.
 
-main:  
-
-  # - title: "Teaching"
-  #   url: /teaching/  
+main:
 
   - title: "About"
     url: /extended_about/
@@ -22,19 +16,13 @@ main:
     url: /publications/
 
   - title: "Research"
-    url: /research/  
+    url: /research/
 
   - title: "Blog"
     url: /blog/
-    
+
   - title: "Dives"
     url: /dives/
 
   - title: "CV"
     url: /cv/
-    
-  # - title: "CV"
-  #   url: /cv-json/
-    
-  # - title: "Guide"
-  #   url: /markdown/
