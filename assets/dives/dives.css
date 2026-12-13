@@ -65,7 +65,6 @@ html[data-theme="dark"] {
 #dives-app .dv-dot { width: 13px; height: 13px; border-radius: 50%; display: inline-block; box-sizing: border-box; }
 #dives-app .dv-dot.scuba { background: #1e88e5; }
 #dives-app .dv-dot.robot { background: #e53935; }
-#dives-app .dv-dot.photo { background: rgba(34, 139, 34, .35); border: 3px solid #228b22; width: 15px; height: 15px; }
 
 #dives-app .dv-notice {
   background: var(--dv-notice-bg); border: 1px solid var(--dv-notice-border); color: var(--dv-notice-text);
@@ -84,9 +83,12 @@ html[data-theme="dark"] {
 #dives-app .dv-popup .dv-sub { color: var(--dv-text-secondary); font-size: .85em; margin-bottom: 6px; }
 #dives-app .dv-popup .dv-scroll { max-height: 220px; overflow-y: auto; margin-top: 6px; }
 #dives-app .dv-popup table { width: 100%; font-size: .85em; border-collapse: separate; border-spacing: 0; margin: 0; }
-#dives-app .dv-popup td { padding: 5px 10px 5px 0; border: 0; white-space: nowrap; }
+#dives-app .dv-popup td { padding: 4px 10px 4px 0; border: 0; white-space: nowrap; vertical-align: middle; }
 #dives-app .dv-popup td:first-child { padding-left: 4px; }
-#dives-app .dv-popup td:last-child { padding-right: 0; }
+#dives-app .dv-popup td.dv-pop-act { padding-left: 8px; padding-right: 14px; text-align: right; }
+#dives-app .dv-popup .dv-pop-btn { margin: 0; text-decoration: none; }
+#dives-app .dv-popup .dv-pop-btn:hover,
+#dives-app .dv-popup .dv-pop-btn:focus { text-decoration: none; }
 
 .maplibregl-popup-content {
   font-family: inherit; background: var(--dv-popup-bg); color: var(--dv-popup-text); border-radius: var(--dv-radius);
@@ -97,17 +99,21 @@ html[data-theme="dark"] {
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--dv-popup-bg) !important; }
 .dv-hover .maplibregl-popup-content { padding: 4px 8px; font-size: .85em; }
 
-/* ---------- Photogrammetry cards ---------- */
-#dives-app .dv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 1em; }
-#dives-app .dv-card { border: 1px solid var(--dv-border); border-radius: var(--dv-radius); overflow: hidden; background: var(--dv-bg-card); color: var(--dv-text); }
+/* ---------- Photogrammetry / Robots cards ---------- */
+#dives-app .dv-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 1em; }
+#dives-app .dv-card { display: flex; flex-direction: column; border: 1px solid var(--dv-border); border-radius: var(--dv-radius); overflow: hidden; background: var(--dv-bg-card); color: var(--dv-text); }
 #dives-app .dv-thumb { height: 150px; background: #0b2a3f; display: flex; align-items: center; justify-content: center; color: #9bd; font-size: 2.2em; }
 #dives-app .dv-thumb img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
-#dives-app .dv-card-body { padding: .6em .8em; }
+#dives-app .dv-card-body { flex: 1; padding: .6em .8em; }
 #dives-app .dv-card-body h3 { margin: 0 0 .2em; font-size: 1.05em; color: var(--dv-text); }
 #dives-app .dv-card-body p { margin: 0 0 .3em; font-size: .85em; color: var(--dv-text-secondary); }
-#dives-app .dv-links button { border: 0; background: none; color: var(--dv-accent); cursor: pointer; font: inherit; padding: 0; text-decoration: none; }
-#dives-app .dv-links button:hover { color: var(--dv-accent-hover); background: none; }
+#dives-app .dv-card-body p.dv-notes { color: var(--dv-text); }
+#dives-app .dv-card-actions { display: flex; flex-wrap: wrap; gap: .4em; padding: .2em .8em .8em; }
+#dives-app .dv-card-actions .btn { margin-bottom: 0; }
 #dives-app .dv-empty { color: var(--dv-text-secondary); }
+
+/* legend dot of the Photogrammetry toggle: green ring, like on the map */
+#dives-app .dv-dot.photo { background: #228b22; border: 2px solid #fff; box-shadow: 0 0 0 2px #228b22; width: 11px; height: 11px; }
 
 /* ---------- Ocean skills side panel ---------- */
 

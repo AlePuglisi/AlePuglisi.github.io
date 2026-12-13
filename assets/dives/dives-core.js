@@ -20,6 +20,14 @@
                          .replace(/\s+/g, ' ').trim().toLowerCase();
   const normSite = s => clean(String(s == null ? '' : s).normalize('NFC')).toLowerCase();
   const num = s => { const m = /-?\d+(?:[.,]\d+)?/.exec(String(s == null ? '' : s)); return m ? parseFloat(m[0].replace(',', '.')) : null; };
+  // dive type of a row of extras.csv: robot | photo (photogrammetry only, no dive) | scuba
+  const normType = (t, fallback) => {
+    t = clean(t).toLowerCase();
+    if (t === 'robot') return 'robot';
+    if (t === 'photo' || t === 'photogrammetry') return 'photo';
+    if (t === 'scuba') return 'scuba';
+    return fallback;
+  };
   const yes = s => /^(1|y|yes|true|si|sì|x)$/i.test(clean(s));
 
   // Column names of the SSI export (Italian and English), apostrophes removed + lowercase.
@@ -103,7 +111,7 @@
       if (!site) return;
       const nr = g('nr');
       const ex = extraByNr.get(nr) || {};
-      const type = clean(ex.type).toLowerCase() === 'robot' ? 'robot' : 'scuba';
+      const type = normType(ex.type, 'scuba') === 'robot' ? 'robot' : 'scuba';   // an SSI dive is scuba, or a robot dive
       dives.push(Object.assign({
         id: 'ssi-' + (nr || i), nr, source: 'ssi', type,
         date: parseDate(g('date')), time: g('time'), site, country: g('country'),
@@ -113,7 +121,7 @@
     });
 
     standalone.forEach((r, i) => {
-      const type = clean(r.type).toLowerCase() === 'scuba' ? 'scuba' : 'robot';
+      const type = normType(r.type, 'robot');                                  // empty type = robot dive
       let lat = num(r.lat), lon = num(r.lon);
       if (!validCoord(lat, lon)) { lat = null; lon = null; }
       dives.push(Object.assign({
@@ -121,7 +129,7 @@
         date: parseDate(r.date), time: '', site: clean(r.site), country: clean(r.country),
         depth: num(r.depth), duration: num(r.duration), temp: null, center: '', tags: '',
         _lat: lat, _lon: lon
-      }, extraFields(r)));
+      }, extraFields(r), type === 'photo' ? { photo: true } : {}));
     });
 
     dives.sort((a, b) => (b.date ? b.date.getTime() : 0) - (a.date ? a.date.getTime() : 0));

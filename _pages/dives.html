@@ -8,7 +8,7 @@ author_profile: true
 {% include base_path %}
 
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="{{ '/assets/dives/dives.css' | relative_url }}">
+<link rel="stylesheet" href="{{ '/assets/dives/dives.css' | relative_url }}?v={{ site.time | date: '%s' }}">
 
 {% include ocean-skills.html %}
 
@@ -18,11 +18,13 @@ Use the legend to filter, click a site for details and links to dive reports.
 </p>
 
 <div id="dives-app"
-     data-base="{{ '/assets/dives/data' | relative_url }}">
+     data-base="{{ '/assets/dives/data' | relative_url }}"
+     data-report-base="{{ '/dives/' | relative_url }}">
 
   <div class="dv-tabs" role="tablist">
     <button type="button" class="btn btn--toggle" role="tab" data-tab="map" aria-selected="true">&#127758; Map</button>
     <button type="button" class="btn btn--toggle" role="tab" data-tab="photo" aria-selected="false">&#128247; Photogrammetry</button>
+    <button type="button" class="btn btn--toggle" role="tab" data-tab="robot" aria-selected="false">&#129302; Robots</button>
   </div>
 
   <div class="dv-legend" id="dv-legend">
@@ -36,9 +38,10 @@ Use the legend to filter, click a site for details and links to dive reports.
 
   <div id="dv-panel-map"><div id="dv-map"></div></div>
   <div id="dv-panel-photo" hidden><div class="dv-cards" id="dv-cards"></div></div>
+  <div id="dv-panel-robot" hidden><div class="dv-cards" id="dv-cards-robot"></div></div>
 </div>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
-<script src="{{ '/assets/dives/dives-core.js' | relative_url }}"></script>
-<script src="{{ '/assets/dives/dives.js' | relative_url }}"></script>
+<script src="{{ '/assets/dives/dives-core.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>
+<script src="{{ '/assets/dives/dives.js' | relative_url }}?v={{ site.time | date: '%s' }}"></script>

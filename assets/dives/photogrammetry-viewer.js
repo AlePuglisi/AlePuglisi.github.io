@@ -8,6 +8,9 @@
   import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
   import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
   import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+  import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+  import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 
   const dirOf = u => u.slice(0, u.lastIndexOf('/') + 1);
   const fileOf = u => u.slice(u.lastIndexOf('/') + 1);
@@ -84,32 +87,49 @@
     }
 
     // ---- build the trajectory (needs the scene size for frustum scale)
-    function disposeGroup(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
+    const lineMats = new Set();                       // fat-line materials need the canvas size (pixels) to draw their width
+    function setLineRes() { const sz = renderer.getSize(new THREE.Vector2()); lineMats.forEach(m => m.resolution.set(sz.x, sz.y)); }
+    function disposeGroup(g) { g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { lineMats.delete(o.material); o.material.dispose(); } }); }
     function buildPoseGroup(name) {
       const set = sets[name], poses = set.poses, ordered = name === 'traj';
       const color = new THREE.Color(ordered ? (ds.trajColor || '#ffd400') : (ds.framesColor || '#4fc3f7'));
       const style = ordered ? (ds.trajStyle || 'both') : 'frustum';      // unordered cameras are never linked by a line
       const onTop = ds.trajOccluded !== 'true';
       const g = new THREE.Group();
-      const lineMat = () => new THREE.LineBasicMaterial({ color, depthTest: !onTop, transparent: onTop });
+      let lineObj = null, frObj = null; const sel = [];
+      // thickness in screen pixels: line_width (trajectory line) and frustum_width (camera pyramids)
+      const fatLine = (positions, width) => {
+        const geo = new LineSegmentsGeometry(); geo.setPositions(positions);
+        const mat = new LineMaterial({ color, linewidth: width, depthTest: !onTop, transparent: onTop });
+        lineMats.add(mat);
+        const obj = new LineSegments2(geo, mat); obj.renderOrder = 10; return obj;
+      };
       if (style !== 'frustum') {
-        const pts = poses.map(m => new THREE.Vector3().setFromMatrixPosition(m));
-        const l = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), lineMat());
-        l.renderOrder = 10; g.add(l);
+        const seg = [];
+        for (let i = 0; i + 1 < poses.length; i++) {
+          const a = new THREE.Vector3().setFromMatrixPosition(poses[i]), b = new THREE.Vector3().setFromMatrixPosition(poses[i + 1]);
+          seg.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        }
+        if (seg.length) { lineObj = fatLine(seg, num(ds.lineWidth, 2)); g.add(lineObj); }
       }
       if (style !== 'line') {
         const s = num(ds.frustumScale, 0.03) * diag, w = s * 0.5, h = s * 0.375, d = s * 0.7 * (ds.trajCamera === 'opengl' ? -1 : 1);
-        const want = ds.frustums === 'all' ? poses.length : num(ds.frustums, ordered ? 60 : 200);
-        const stride = Math.max(1, Math.round(poses.length / want));
+        // how many cameras get a frustum: frustum_fraction (0-1, e.g. 0.3 = 30 %, 1 = every camera) wins; otherwise
+        // frustums="all" or a number of cameras (default about 60 for traj, 200 for frames)
+        const fr = parseFloat(ds.frustumFraction);
+        const frac = !isNaN(fr) ? Math.min(1, Math.max(0, fr))
+                   : ds.frustums === 'all' ? 1
+                   : Math.min(1, num(ds.frustums, ordered ? 60 : 200) / poses.length);
         const corner = [[-w, -h, d], [w, -h, d], [w, h, d], [-w, h, d]];
         const v = [], apex = new THREE.Vector3(), c = [0, 1, 2, 3].map(() => new THREE.Vector3());
-        for (let i = 0; i < poses.length; i += stride) {
+        for (let i = 0; i < poses.length; i++) {
+          if (Math.floor((i + 1) * frac + 1e-9) === Math.floor(i * frac + 1e-9)) continue;   // evenly spread selection
+          sel.push(i);
           apex.setFromMatrixPosition(poses[i]);
           corner.forEach((k, j) => c[j].set(k[0], k[1], k[2]).applyMatrix4(poses[i]));
           for (let j = 0; j < 4; j++) { const n = c[(j + 1) % 4]; v.push(apex.x, apex.y, apex.z, c[j].x, c[j].y, c[j].z, c[j].x, c[j].y, c[j].z, n.x, n.y, n.z); }
         }
-        const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(v, 3));
-        const f = new THREE.LineSegments(geo, lineMat()); f.renderOrder = 10; g.add(f);
+        if (v.length) { frObj = fatLine(v, num(ds.frustumWidth, 1.5)); g.add(frObj); }
       }
       if (ordered) {                                  // start (green) and end (red) markers only make sense for an ordered sequence
         const r = diag * 0.008;
@@ -118,9 +138,53 @@
           sph.position.setFromMatrixPosition(poses[i]); sph.renderOrder = 11; g.add(sph);
         });
       }
+      if (ordered) {                                  // data for the Play animation (see applyReveal)
+        const marker = new THREE.Mesh(new THREE.SphereGeometry(diag * 0.011, 12, 8), new THREE.MeshBasicMaterial({ color: 0xffffff, depthTest: !onTop, transparent: onTop }));
+        marker.renderOrder = 12; marker.visible = false; g.add(marker);
+        g.userData.anim = { line: lineObj, fr: frObj, sel, marker, poses };
+      }
       g.visible = !!vis[name];
+      setLineRes();
       return g;
     }
+
+    // ---- Play animation of the ordered trajectory: line and camera frustums appear one after the other at a fixed speed
+    const anim = { playing: false, complete: true, pos: 0, last: 0 };
+    const playBtn = root.querySelector('[data-play]');
+    function setPlayLabel() { if (playBtn) playBtn.innerHTML = anim.playing ? '&#10074;&#10074; Pause' : '&#9654; Play'; }
+    function applyReveal() {
+      const L = layers.traj, a = L && L.userData.anim; if (!a) return;
+      const n = a.poses.length;
+      if (anim.complete) {                              // normal view: everything visible
+        if (a.line) a.line.geometry.instanceCount = Math.max(0, n - 1);
+        if (a.fr) a.fr.geometry.instanceCount = a.sel.length * 8;
+        a.marker.visible = false; return;
+      }
+      const i = Math.min(n - 1, Math.floor(anim.pos));
+      if (a.line) a.line.geometry.instanceCount = i;
+      let k = 0; while (k < a.sel.length && a.sel[k] <= i) k++;
+      if (a.fr) a.fr.geometry.instanceCount = k * 8;
+      a.marker.position.setFromMatrixPosition(a.poses[i]); a.marker.visible = true;
+    }
+    function playTick(now) {
+      const dt = Math.min(0.1, (now - anim.last) / 1000); anim.last = now;
+      if (!anim.playing) return;
+      const L = layers.traj, a = L && L.userData.anim; if (!a) return;
+      const n = a.poses.length, speed = ds.playSpeed ? num(ds.playSpeed, 50) : (n - 1) / Math.max(1, num(ds.playDuration, 20));
+      anim.pos += dt * speed;
+      if (anim.pos >= n - 1) { anim.playing = false; anim.complete = true; setPlayLabel(); }
+      applyReveal();
+    }
+    if (playBtn) playBtn.addEventListener('click', () => {
+      const L = layers.traj; if (!L) return;
+      if (anim.playing) { anim.playing = false; setPlayLabel(); return; }
+      if (!vis.traj) {                                  // animation needs the trajectory layer: turn it on
+        vis.traj = true; L.visible = true;
+        const tb = root.querySelector('[data-layer="traj"]'); if (tb) tb.setAttribute('aria-pressed', 'true');
+      }
+      if (anim.complete) { anim.pos = 0; anim.complete = false; }
+      anim.playing = true; anim.last = performance.now(); setPlayLabel(); applyReveal();
+    });
 
     // ---- robust fit: ignores stray points far from the scene (1%..99% of the samples on every axis)
     function fit() {
@@ -145,6 +209,7 @@
       camera.near = diag / 500; camera.far = diag * 100; camera.updateProjectionMatrix();
       controls.minDistance = diag * 0.02; controls.maxDistance = diag * 10;
       Object.keys(sets).forEach(k => { layers[k] = buildPoseGroup(k); group.add(layers[k]); });
+      applyReveal();
       resetView();
     }
     function resetView() {
@@ -250,9 +315,9 @@
     if (window.IntersectionObserver) new IntersectionObserver(e => { onScreen = e[0].isIntersecting; }).observe(stage);
     new ResizeObserver(() => {
       const w = stage.clientWidth, h = stage.clientHeight; if (!w || !h) return;
-      renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); setLineRes();
     }).observe(stage);
-    (function loop() { requestAnimationFrame(loop); if (!onScreen) return; controls.update(); renderer.render(scene, camera); })();
+    (function loop(now) { requestAnimationFrame(loop); playTick(now || performance.now()); if (!onScreen) return; controls.update(); renderer.render(scene, camera); })();
   }
 
   // Initialize viewers only after their HTML elements exist.

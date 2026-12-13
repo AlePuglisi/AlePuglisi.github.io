@@ -6,6 +6,7 @@
   if (!app || !C) return;
 
   const BASE = app.dataset.base;
+  const REPORT_BASE = app.dataset.reportBase || '/dives/';
   const COLORS = { scuba: '#1e88e5', robot: '#e53935', both: '#8e24aa', photo: '#228b22' };
   // scuba / robot filter the dives; photo only HIGHLIGHTS photogrammetry sites on top of the others
   const state = { scuba: true, robot: true, photo: true };
@@ -17,23 +18,36 @@
   const fmtDepth = v => (v == null ? '-' : v + ' m');
   const fmtDur = v => (v == null ? '-' : v + ' min');
 
-  const isVisible = d => (d.type === 'robot' ? state.robot : state.scuba);
+  // scuba / robot dives follow their own toggle; photogrammetry-only entries (type photo) follow the Photogrammetry toggle
+  // A dive with photogrammetry stays visible while the Photogrammetry toggle is on, even if its own type (scuba/robot) is off:
+  // it then appears as a green dot (no ring). Scuba/robot toggles never hide it on their own.
+  const typeOn = d => (d.type === 'robot' ? state.robot : d.type === 'photo' ? state.photo : state.scuba);
+  const isVisible = d => typeOn(d) || (state.photo && !!d.photo);
   const visibleDives = s => s.dives.filter(isVisible);
+
+  // "genova-christ"  ->  /dives/genova-christ/   |   "/dives/x/" and "https://..." are used as they are
+  function reportHref(u) {
+    u = (u || '').trim();
+    if (!u) return '';
+    if (/^([a-z][a-z0-9+.-]*:|\/|#)/i.test(u)) return safeUrl(u);
+    return REPORT_BASE.replace(/\/?$/, '/') + u.replace(/^\/+|\/+$/g, '') + '/';
+  }
 
   function links(d) {
     const out = [];
-    if (d.report) out.push('<a href="' + esc(safeUrl(d.report)) + '"> Report - </a>');
-    return out.join(' &middot; ');
+    if (d.report) out.push('<a class="btn btn--toggle btn--small dv-pop-btn" href="' + esc(reportHref(d.report)) + '">Report</a>');
+    return out.join(' ');
   }
 
   function popupHtml(s) {
     const v = visibleDives(s);
     const rows = v.map(d => {
       const icons = (d.type === 'robot' ? '<span title="Robot dive">&#129302;</span>'
-                                        : '<span title="Scuba dive">&#129343;</span>') +
+                   : d.type === 'photo' ? ''
+                   : '<span title="Scuba dive">&#129343;</span>') +
                     (d.photo ? '<span title="Photogrammetry">&#128247;</span>' : '');
       return '<tr><td>' + esc(C.fmtDate(d.date)) + '</td><td>' + esc(fmtDepth(d.depth)) + '</td><td>' +
-             esc(fmtDur(d.duration)) + '</td><td>' + icons + '</td><td>' + links(d) + '</td></tr>';
+             esc(fmtDur(d.duration)) + '</td><td>' + icons + '</td><td class="dv-pop-act">' + links(d) + '</td></tr>';
     }).join('');
     const sum = C.summarize(v);
     return '<div class="dv-popup"><h4>' + esc(s.site) + '</h4>' +
@@ -49,10 +63,11 @@
       if (s.lat == null) return;
       const v = visibleDives(s);
       if (!v.length) return;
-      const types = new Set(v.map(d => d.type));
+      const types = new Set(v.filter(d => d.type !== 'photo' && typeOn(d)).map(d => d.type));
+      const kind = types.size === 0 ? 'photo' : types.size > 1 ? 'both' : [...types][0];
       out.push({
         type: 'Feature', geometry: { type: 'Point', coordinates: [s.lon, s.lat] },
-        properties: { key: s.key, site: s.site, n: v.length, kind: types.size > 1 ? 'both' : v[0].type, photo: v.some(d => d.photo) }
+        properties: { key: s.key, site: s.site, n: v.length, kind, photo: kind !== 'photo' && state.photo && v.some(d => d.photo) }
       });
     });
     return out;
@@ -97,9 +112,9 @@
       .sort((a, b) => b.v.length - a.v.length || a.s.site.localeCompare(b.s.site));
     const body = rows.map(({ s, v }) => {
       const sum = C.summarize(v);
-      const icons = (v.some(d => d.type !== 'robot') ? '&#129343;' : '') + (v.some(d => d.type === 'robot') ? '&#129302;' : '') +
+      const icons = (v.some(d => d.type === 'scuba') ? '&#129343;' : '') + (v.some(d => d.type === 'robot') ? '&#129302;' : '') +
                     (v.some(d => d.photo) ? '&#128247;' : '');
-      const reps = v.filter(d => d.report).map(d => '<a href="' + esc(safeUrl(d.report)) + '">' + esc(C.fmtDate(d.date)) + ' &rarr;</a>').join('<br>');
+      const reps = v.filter(d => d.report).map(d => '<a href="' + esc(reportHref(d.report)) + '">' + esc(C.fmtDate(d.date)) + ' &rarr;</a>').join('<br>');
       return '<tr><td>' + esc(s.site) + '</td><td>' + esc(s.country || '') + '</td><td>' + sum.dives + '</td><td>' +
              (sum.maxDepth != null ? sum.maxDepth + ' m' : '-') + '</td><td>' + icons + '</td><td>' + reps + '</td></tr>';
     }).join('');
@@ -127,28 +142,31 @@
     }
   }
 
-  function renderCards() {
-    const list = model.dives.filter(d => d.photo);
-    const box = $('#dv-cards');
-    if (!list.length) {
-      box.innerHTML = '<p class="dv-empty">No photogrammetry dives yet. Set <code>photogrammetry=yes</code> for a dive in ' +
-                      '<code>extras.csv</code> and it will appear here.</p>';
-      return;
-    }
+  // card list used by the Photogrammetry tab and the Robots tab
+  function renderCardList(box, list, emptyHtml, placeholder) {
+    if (!list.length) { box.innerHTML = '<p class="dv-empty">' + emptyHtml + '</p>'; return; }
     box.innerHTML = list.map(d => {
       const s = model.sites.find(x => x.key === C.normSite(d.site));
-      const thumb = d.thumb ? '<img loading="lazy" src="' + esc(safeUrl(d.thumb)) + '" alt="">' : '<div class="dv-nothumb">&#128247;</div>';
-      const locate = s && s.lat != null ? '<button type="button" data-key="' + esc(s.key) + '">&#128205; Show on map</button>' : '';
+      const thumb = d.thumb ? '<img loading="lazy" src="' + esc(safeUrl(d.thumb)) + '" alt="">' : '<div class="dv-nothumb">' + placeholder + '</div>';
+      const meta = [d.site, C.fmtDate(d.date), d.depth != null ? fmtDepth(d.depth) : ''].filter(Boolean).map(esc).join(' &middot; ');
+      const buttons = (d.report ? '<a class="btn btn--toggle btn--small" href="' + esc(reportHref(d.report)) + '">Report</a>' : '') +
+        (s && s.lat != null ? '<button type="button" class="btn btn--toggle btn--small" data-key="' + esc(s.key) + '">Show on map</button>' : '');
       return '<article class="dv-card"><div class="dv-thumb">' + thumb + '</div><div class="dv-card-body"><h3>' +
-        esc(d.title || d.site) + '</h3><p>' + esc(d.site) + ' &middot; ' + esc(C.fmtDate(d.date)) + ' &middot; ' +
-        esc(fmtDepth(d.depth)) + '</p><p class="dv-links">' + links(d) + ' ' + locate + '</p></div></article>';
+        esc(d.title || d.site) + '</h3><p>' + meta + '</p>' + (d.notes ? '<p class="dv-notes">' + esc(d.notes) + '</p>' : '') +
+        '</div>' + (buttons ? '<div class="dv-card-actions">' + buttons + '</div>' : '') + '</article>';
     }).join('');
+  }
+
+  function renderCards() {
+    renderCardList($('#dv-cards'), model.dives.filter(d => d.photo),
+      'No photogrammetry yet. In <code>extras.csv</code> set <code>photogrammetry=yes</code> on a dive, or add a row with <code>type=photo</code>.', '&#128247;');
+    renderCardList($('#dv-cards-robot'), model.dives.filter(d => d.type === 'robot'),
+      'No robot dives yet. Add a row with <code>type=robot</code> to <code>extras.csv</code>.', '&#129302;');
   }
 
   function showTab(name) {
     app.querySelectorAll('[data-tab]').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === name)));
-    $('#dv-panel-map').hidden = name !== 'map';
-    $('#dv-panel-photo').hidden = name !== 'photo';
+    ['map', 'photo', 'robot'].forEach(n => { const el = $('#dv-panel-' + n); if (el) el.hidden = name !== n; });
     $('#dv-legend').hidden = name !== 'map';
     if (name === 'map' && map) setTimeout(() => map.resize(), 0);
   }
@@ -185,7 +203,7 @@
         id: 'dives', type: 'circle', source: 'dives',
         paint: {
           'circle-radius': ['interpolate', ['linear'], ['get', 'n'], 1, 7, 10, 14],
-          'circle-color': ['match', ['get', 'kind'], 'robot', COLORS.robot, 'both', COLORS.both, COLORS.scuba],
+          'circle-color': ['match', ['get', 'kind'], 'robot', COLORS.robot, 'both', COLORS.both, 'photo', COLORS.photo, COLORS.scuba],
           'circle-stroke-width': 1.5,
           'circle-stroke-color': '#ffffff',
           'circle-opacity': 0.92
@@ -196,13 +214,13 @@
       map.addLayer({
         id: 'photo-ring', type: 'circle', source: 'dives', filter: ['==', ['get', 'photo'], true],
         layout: { visibility: vis },
-        paint: { 'circle-radius': ['+', base, 5], 'circle-color': COLORS.photo, 'circle-opacity': 0.28,
-                 'circle-stroke-width': 3.5, 'circle-stroke-color': COLORS.photo }
+        paint: { 'circle-radius': ['+', base, 2.5], 'circle-color': COLORS.photo, 'circle-opacity': 0,
+                 'circle-stroke-width': 2.5, 'circle-stroke-color': COLORS.photo }
       });
       map.addLayer({
         id: 'photo-ring-outer', type: 'circle', source: 'dives', filter: ['==', ['get', 'photo'], true],
         layout: { visibility: vis },
-        paint: { 'circle-radius': ['+', base, 8.5], 'circle-opacity': 0, 'circle-stroke-width': 1.5,
+        paint: { 'circle-radius': ['+', base, 4.5], 'circle-opacity': 0, 'circle-stroke-width': 1,
                  'circle-stroke-color': '#ffffff', 'circle-stroke-opacity': 0.9 }
       });
       map.moveLayer('dives');   // dots stay on top of the highlight rings
@@ -239,18 +257,16 @@
         const k = btn.dataset.filter;
         state[k] = !state[k];
         btn.setAttribute('aria-pressed', String(state[k]));
-        if (k === 'photo') {
-          ['photo-ring', 'photo-ring-outer'].forEach(id => map && map.getLayer(id) &&
-            map.setLayoutProperty(id, 'visibility', state.photo ? 'visible' : 'none'));
-        } else {
-          render(true);
-        }
+        render(true);   // pins, rings and colours are all recomputed from the toggle state
       });
     });
     app.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => showTab(b.dataset.tab)));
-    $('#dv-cards').addEventListener('click', e => {
-      const b = e.target.closest('button[data-key]');
-      if (b) flyToSite(b.dataset.key);
+    ['#dv-cards', '#dv-cards-robot'].forEach(sel => {
+      const box = $(sel); if (!box) return;
+      box.addEventListener('click', e => {
+        const b = e.target.closest('button[data-key]');
+        if (b) flyToSite(b.dataset.key);
+      });
     });
   }
 

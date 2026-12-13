@@ -21,16 +21,15 @@ My friend had a GoPro with him, and I decided to try to collect a video around t
 
 ## Setup
 
-
-
 **Camera:** GoPro Hero 10<br/>
 **Lights:** - <br/>
 
 **Software:** <br/>
-(Structure from Motion) COLMAP <br/>
+(Structure from Motion) COLMAP (--version 4.1.0.dev0)<br/>
 (Multi View Stereo) OpenMVS <br/>
 
 **N. Images:** 494 <br/>
+
 
 ## Structure from Motion and Multi View Stereo
 
@@ -40,7 +39,8 @@ Use the buttons to show the textured mesh, the point cloud, and the camera traje
    glb="/assets/dives/models/genova_christ/scene_texture.glb"
    ply="/assets/dives/models/genova_christ/points3D.ply"
    traj="/assets/dives/models/genova_christ/trajectory.txt"
-   point_size="1.2" traj_color="#A30000" 
+   point_size="1.2" traj_color="#A30000"
+   frustum_fraction="1.0" frustum_width="1" line_width="2"
 %}
 
 ## Results

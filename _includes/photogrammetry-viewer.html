@@ -21,6 +21,10 @@
   Point cloud:   point_size   point size in SCREEN PIXELS (default 1.5)
   Cameras:       frames_color (default #4fc3f7); frustums, frustum_scale, traj_camera, traj_flip, traj_occluded also apply to frames.
                  frustums="all" draws every camera (default: about 60 for traj, 200 for frames).
+                 frustum_fraction="0.75" (0 to 1) shows that share of the cameras, evenly spread: 1 = all, 0.3 = 30 %. Overrides frustums.
+                 Play button (only with traj): replays the trajectory frame by frame. play_duration = seconds for the whole sequence (default 20),
+                 or play_speed = cameras per second (overrides play_duration).
+                 line_width (default 2) = thickness of the trajectory line in pixels; frustum_width (default 1.5) = thickness of the camera pyramids.
   Trajectory:    traj_color (default #ffd400), traj_style "both" | "line" | "frustum" (default both), frustums (about how many, default 60),
                  frustum_scale (fraction of the scene size, default 0.03), traj_camera "colmap" (default, camera looks along +Z) or "opengl" (-Z),
                  traj_flip "true" = flip Y and Z of the trajectory (as the SurfSLAM page does when the model export is flipped),
@@ -69,6 +73,11 @@
      {% if include.traj_flip %}data-traj-flip="{{ include.traj_flip }}"{% endif %}
      {% if include.traj_occluded %}data-traj-occluded="{{ include.traj_occluded }}"{% endif %}
      {% if include.frustums %}data-frustums="{{ include.frustums }}"{% endif %}
+     {% if include.frustum_fraction %}data-frustum-fraction="{{ include.frustum_fraction }}"{% endif %}
+     {% if include.play_duration %}data-play-duration="{{ include.play_duration }}"{% endif %}
+     {% if include.play_speed %}data-play-speed="{{ include.play_speed }}"{% endif %}
+     {% if include.line_width %}data-line-width="{{ include.line_width }}"{% endif %}
+     {% if include.frustum_width %}data-frustum-width="{{ include.frustum_width }}"{% endif %}
      {% if include.frustum_scale %}data-frustum-scale="{{ include.frustum_scale }}"{% endif %}
      {% if include.debug %}data-debug="{{ include.debug }}"{% endif %}
      data-unlit="{{ include.unlit | default: 'true' }}">
@@ -77,6 +86,7 @@
     {% if include.glb or include.obj %}<button type="button" class="btn btn--toggle" data-layer="mesh" aria-pressed="true">Textured mesh</button>{% endif %}
     {% if include.ply %}<button type="button" class="btn btn--toggle" data-layer="cloud" aria-pressed="false">Point cloud</button>{% endif %}
     {% if include.traj %}<button type="button" class="btn btn--toggle" data-layer="traj" aria-pressed="true">Trajectory</button>{% endif %}
+    {% if include.traj %}<button type="button" class="btn btn--toggle" data-play>&#9654; Play</button>{% endif %}
     {% if include.frames %}<button type="button" class="btn btn--toggle" data-layer="frames" aria-pressed="true">Cameras</button>{% endif %}
   </div>
   <div class="pgv-stage" style="height: {{ include.height | default: '520px' }}">
