@@ -2,7 +2,7 @@
 title: "Cristo Redentore, Genova"
 layout: single
 author_profile: true
-published: true        # <- delete this line to publish; the page then lives at /dives/example-thistlegorm/
+published: true
 # --- optional metadata, only for you / for the page header (the map does NOT read it) ---
 site: "Cristo Redentore"
 date: 2026-12-12

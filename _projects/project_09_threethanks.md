@@ -6,7 +6,6 @@ MATLAB - YALMIP - Simulation <br>
 Modeled a benchmark control problem of a three tanks system in MATLAB, and analyzed its stability in 
 continuous and discrete time. Tuned different control structures (centralized, decentralized, discontinuous)
 through Linear Matrix Inequality (LMI) theory and YALMIP optimization toolbox. "
-collection: portfolio
 ---
 
 **Completed** - 2023 | MATLAB - Simulation - Decentralized Control - Control tuning and optimization 

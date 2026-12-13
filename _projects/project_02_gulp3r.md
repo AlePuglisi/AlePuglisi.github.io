@@ -4,7 +4,6 @@ excerpt: "<img align='left' src='/images/projects/ProjectGulp3r.png' width='450'
 3D Underwater Semantic Reconstruction Research Internship - 2026 <br>
 Python - SfM - Gaussian Splatting - SAM3 <br>
 This work addresses the reconstruction of semantic maps, which are labeled digital 3D reconstructions that allow scientists to study the geology and ecology of benthic environments more efficiently, as well as support unmanned underwater vehicles’ context-aware navigation. "
-collection: portfolio
 ---
 
 **Completed** - 2026 | Python - SfM (COLMAP) - Image Enhancement - Underwater Perception - SAM3 - Gaussian Splatting <br>

@@ -10,7 +10,6 @@ Implemented accurate representation conversion (polar to cartesian)
 and point cloud broadcasting.
 Tested sonar internal AHRS and pressure sensors. 
 Other features are under development-testing based on our needs. "
-collection: portfolio
 ---
 
 **Ongoing** - 2026 | C++ - ROS 2  - Imaging Sonar - Sensor Driver - Underwater Acoustics <br>

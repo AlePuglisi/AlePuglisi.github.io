@@ -3,7 +3,6 @@ title: "Radiance Fields Techniques - Review"
 excerpt: "<img align='left' src='/images/research/ResearchRadianceFields.png' width='450' style='margin-right: 15px; margin-bottom: 15px;'/>**PhD Review - 20/01/2026** <br>
 This presentation was a gentle introduction to **radiance fields** techniques for 3D reconstruction.
 Firstly answering the basics of these algorithms: what is a radiance field, what is rendering, How to represent a 3D space, what metrics are used. Secondly, presenting the vanilla implementations of NeRF and 3DGS, and finally analyzing some extensions to improve reconstruction speed or broaden application domains (such as SLAM and underwater environments)."
-collection: portfolio
 ---
 
 **PhD Review** - 20/01/2026 | 3D Reconstruction - Deep Learning - Computer Graphics 

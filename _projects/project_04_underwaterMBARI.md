@@ -9,7 +9,6 @@ Modeled the MOLA AUV (blender) consistent with MBARI's vehicle specification.
 Integrated reconfigurable lights, proprioceptive (IMU, Pressure) and exteroiceptive (Camera, Sonar) sensors.
 Configured the simulation for ROS2 and implemented teleoperation. Modeled custom underwater worlds.
 Tested perception and state estimation algorithms."
-collection: portfolio
 ---
 
 **Ongoing** - 2026 | C++ - python - ROS 2 - Blender - Stonefish Simulation  - SLAM - Computer Vision<br>

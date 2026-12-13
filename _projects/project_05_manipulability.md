@@ -8,7 +8,6 @@ Validated the index on a bioinspired example.
 Optimized and tested the previously proposed motion sequence with the novel index. 
 Upgraded the Gazebo simulation, and integrated the complete transformable gripper-wheel module.
 Implemented and tuned custom joint controllers in C++."
-collection: portfolio
 ---
 
 **Completed** - 2025 | C++ - python - MATLAB - ROS 2 - Gazebo Simulation - Limbed-robot - Modeling - Manipulability

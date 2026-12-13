@@ -7,7 +7,6 @@ Simulated a car-like (ackerman) robot with the simplified bicycle model, using R
 Analyzed the simulation with a simple kinematic or a complete dynamic model, designed and tuned a 
 feedback linearization with PI jectory tracking controller.
 Implemented the trajectory generator and the controller in C++."
-collection: portfolio
 ---
 
 **Completed** - 2023 | C++ - ROS 1 - Simulation - Mobile Robot Trajectory Tracking   

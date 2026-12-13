@@ -3,8 +3,6 @@ layout: archive
 title: ""
 permalink: /extended_about/
 author_profile: true
-redirect_from:
-  - /about
 ---
 
 # A Deeper Look Into My Journey :diving_mask: :bubbles:

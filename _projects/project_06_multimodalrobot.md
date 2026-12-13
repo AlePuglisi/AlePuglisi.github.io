@@ -8,7 +8,6 @@ Updated the ROS2 joint control software for the new-end effector module.
 Updated the Gazebo simulation with the new robot components, and fine tuned its dynamic parameters.
 Proposed a new stable locomotion-mode transition algorihtm. 
 Fine tuned the servo motors controllers and tested the algorithms on the real system."
-collection: portfolio
 ---
 **Completed** - 2024 | C++  - ROS 2 - Gazebo Simulation - Limbed-robot - Hardware Testing 
 <div class="project-github-link">

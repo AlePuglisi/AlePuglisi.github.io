@@ -7,7 +7,6 @@ Implemented C++ ROS1 code to estimate the odometry of an autonomous shuttle from
 Mapped the laboratory using recorded LIDAR + odometry data, using gmapping.
 Imported the map in a stage simulator and performed autonomous watpoint navigation.
 Studied and tested from external udemy course the Navigation Stack for ROS2."
-collection: portfolio
 ---
 
 **Completed** - 2022 | C++ - ROS 1 - ROS2 - Nav2 - Odometry - SLAM 

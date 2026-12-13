@@ -64,7 +64,7 @@ If you work in marine science and would like to discuss something related to my 
 don't hesitate to contact me.
 
 <div class="project-github-link">
-  <a href="mailto:alessandro.puglisi@lirmm.fr}" class="btn btn--inverse">Email</a>
+  <a href="mailto:alessandro.puglisi@lirmm.fr" class="btn btn--inverse">Email</a>
   <a href="https://www.linkedin.com/in/puglisialessandro/" class="btn btn--inverse">LinkedIn</a>
 </div>
 

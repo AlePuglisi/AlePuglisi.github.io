@@ -7,7 +7,6 @@ Modeled and simulated the 'Carrelli 1928' tram of Milan with MATLAB-Simulink, fo
 (separately excited) motor dynamics. Designed and tuned a suitable speed controller,
 given the track specifications.
 Analyzed the performance with different external disturbances (slopes)."
-collection: portfolio
 ---
 
 **Completed** - 2022 | MATLAB - Simulink - Electric Motor Control - PID tuning 
