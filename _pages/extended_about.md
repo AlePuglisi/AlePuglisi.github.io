@@ -21,7 +21,7 @@ My Childhood Dream
 ------
 I grew up in Sicily, where my parents taught me to **respect every living being and to stay curious**. <br>
 My favorite books were illustrated encyclopedias, and my favorite TV programs were documentaries about the **ocean** and the **rainforest**.
-I have always been fascinated by marine life, especially the **bioluminescent creatures** of the **deep sea**, as well as reptiles and insects. <br>
+I have always been fascinated by marine life, especially the **bioluminescent creatures** of the **deep sea**, as well as reptiles and insects on land. <br>
 During the summer, I spent hours **freediving** in search of colorful sea urchin shells and iridescent ear shells. Whenever I was not in the sea, I was in the countryside looking for new insect species to observe and study.
 **My childhood dream was to become a National Geographic explorer**, shooting documentaries about incredible unknown species and extreme environments.
 
