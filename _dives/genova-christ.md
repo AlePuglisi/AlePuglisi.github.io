@@ -30,6 +30,9 @@ My friend had a GoPro with him, and I decided to try to collect a video around t
 
 **N. Images:** 494 <br/>
 
+## Pre-Processing (Image Enhancement)
+
+All the images are preprocessed with a color enhancement pipeline based on white balancing, red channel restoration,  Contrast Limited Adaptive Histogram Equalization and other image enhancement technique that reduce the underwater degradation and try to restore color. This pipeline is based on this [blog post in OpenCV](https://opencv.org/blog/underwater-image-enhancement-using-opencv/?utm_source=facebook&utm_medium=sm&utm_campaign=underwater)
 
 ## Structure from Motion and Multi View Stereo
 
