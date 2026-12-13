@@ -225,7 +225,19 @@
       pending++;
       const draco = new DRACOLoader(); draco.setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
       const gl = new GLTFLoader(); gl.setDRACOLoader(draco);
-      gl.load(ds.glb, g => { onMesh(g.scene); settle('mesh'); }, undefined, e => settle('mesh', e));
+      gl.load(
+        ds.glb,
+        g => {
+          try {
+            onMesh(g.scene);
+            settle('mesh');
+          } catch (e) {
+            settle('mesh', e);
+          }
+        },
+        undefined,
+        e => settle('mesh', e)
+      );
     } else if (ds.obj) {
       pending++;
       const loadObj = mats => {
