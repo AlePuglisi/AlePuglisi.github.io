@@ -79,7 +79,8 @@
     const ds = root.dataset;
     const stage = root.querySelector('.pgv-stage'), host = root.querySelector('.pgv-canvas'), msg = root.querySelector('.pgv-msg');
     const say = t => { msg.textContent = t; msg.style.display = t ? '' : 'none'; };
-
+    say('Initializing 3D viewer...');
+    
     let renderer;
     try { renderer = new THREE.WebGLRenderer({ antialias: true }); }
     catch (e) { say('This 3D viewer needs WebGL, which is disabled in this browser (check hardware acceleration).'); console.error(e); return; }
@@ -302,7 +303,32 @@
     (function loop() { requestAnimationFrame(loop); if (!onScreen) return; controls.update(); renderer.render(scene, camera); })();
   }
 
-  document.querySelectorAll('.pgv').forEach(init);
+
+  // Initialize viewers only after their HTML elements exist.
+  function initializeViewers() {
+    document.querySelectorAll('.pgv').forEach(root => {
+      if (root.dataset.pgvInitialized === 'true') return;
+
+      root.dataset.pgvInitialized = 'true';
+
+      try {
+        init(root);
+      } catch (error) {
+        const msg = root.querySelector('.pgv-msg');
+        if (msg) {
+          msg.style.display = 'block';
+          msg.textContent = 'Viewer initialization failed: ' + error.message;
+        }
+        console.error('[PGV] Initialization failed:', error);
+      }
+    });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initializeViewers, { once: true });
+  } else {
+    initializeViewers();
+  }
 </script>
 {% endunless %}
 
